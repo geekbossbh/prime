@@ -279,17 +279,18 @@ add_filter( 'login_errors', function () {
 } );
 
 /*
- * AI crawlers (owner, 2026-12-27: "make sure no ai can get into them or copy
- * them").
+ * Crawlers that copy the site for AI training (owner, 2026-12-27: findable "when
+ * someone needs my services", but nobody can "copy my app").
  *
  * Refused by name on the public pages only. template_redirect runs for a page
  * a visitor would read and for nothing else, so sign-in, wp-admin, the REST
  * API (the Claude connection included), payment callbacks and scheduled tasks
  * are never touched. A 404 is let through, /course aside: plugins answer their
- * own addresses there. Google, Bing and the link previews of WhatsApp, Facebook, X and the
- * rest are not on the list and must never be added.
+ * own addresses there. Google, Bing, AI search (OAI-SearchBot, PerplexityBot, Claude-SearchBot),
+ * assistants opening a page for someone, and shared-link previews are not on
+ * the list and must never be added.
  */
-const LIONESS_AI_BOTS = 'GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-User|Claude-SearchBot|Claude-Web|anthropic-ai|PerplexityBot|Perplexity-User|Meta-ExternalAgent|Meta-ExternalFetcher|meta-webindexer|FacebookBot|CCBot|Bytespider|Amazonbot|DuckAssistBot|MistralAI-User|DeepSeekBot|cohere-ai|cohere-training-data-crawler|AI2Bot|Diffbot|FirecrawlAgent|img2dataset|ImagesiftBot|omgili|Omgilibot|Webzio-Extended|YouBot|Timpibot|PetalBot|PanguBot|Kangaroo Bot|ICC-Crawler';
+const LIONESS_AI_BOTS = 'GPTBot|ClaudeBot|Claude-Web|anthropic-ai|Meta-ExternalAgent|FacebookBot|CCBot|Bytespider|Amazonbot|DeepSeekBot|cohere-ai|cohere-training-data-crawler|AI2Bot|Diffbot|FirecrawlAgent|img2dataset|ImagesiftBot|omgili|Omgilibot|Webzio-Extended|Timpibot|PetalBot|PanguBot|Kangaroo Bot|ICC-Crawler';
 
 function lioness_is_ai_bot( $agent ) {
 	return 1 === preg_match( '/' . LIONESS_AI_BOTS . '/i', (string) $agent );
