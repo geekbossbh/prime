@@ -1,6 +1,6 @@
 <?php
 /**
- * Lioness Prime — core, version 2.7.6.
+ * Lioness Prime — core, version 2.7.8.
  *
  * The version lives in this FILENAME on purpose. A server with OPcache set to
  * skip timestamp checks will keep running the bytecode it compiled for a given
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'LIONESS_VERSION', '2.7.7' );
+define( 'LIONESS_VERSION', '2.7.8' );
 
 /**
  * The plugin's own directory and URL.
@@ -276,6 +276,79 @@ add_filter( 'the_generator', '__return_empty_string' );
 // Never reveal whether it was the username or the password that was wrong.
 add_filter( 'login_errors', function () {
 	return 'Those details were not recognised.';
+} );
+
+/*
+ * AI crawlers (owner, 2026-12-27: "make sure no ai can get into them or copy
+ * them").
+ *
+ * Refused by name on the public pages only. template_redirect runs for a page
+ * a visitor would read and for nothing else, so sign-in, wp-admin, the REST
+ * API (the Claude connection included), payment callbacks and scheduled tasks
+ * are never touched. A 404 is let through, /course aside: plugins answer their
+ * own addresses there. Google, Bing and the link previews of WhatsApp, Facebook, X and the
+ * rest are not on the list and must never be added.
+ */
+const LIONESS_AI_BOTS = 'GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-User|Claude-SearchBot|Claude-Web|anthropic-ai|PerplexityBot|Perplexity-User|Meta-ExternalAgent|Meta-ExternalFetcher|meta-webindexer|FacebookBot|CCBot|Bytespider|Amazonbot|DuckAssistBot|MistralAI-User|DeepSeekBot|cohere-ai|cohere-training-data-crawler|AI2Bot|Diffbot|FirecrawlAgent|img2dataset|ImagesiftBot|omgili|Omgilibot|Webzio-Extended|YouBot|Timpibot|PetalBot|PanguBot|Kangaroo Bot|ICC-Crawler';
+
+function lioness_is_ai_bot( $agent ) {
+	return 1 === preg_match( '/' . LIONESS_AI_BOTS . '/i', (string) $agent );
+}
+
+add_action( 'template_redirect', function () {
+	$agent = isset( $_SERVER['HTTP_USER_AGENT'] ) ? (string) $_SERVER['HTTP_USER_AGENT'] : '';
+	// Said twice on purpose: the API, sign-in handshakes and payment callbacks are never refused, whatever the URL settings.
+	$uri = isset( $_SERVER['REQUEST_URI'] ) ? (string) $_SERVER['REQUEST_URI'] : '';
+	if ( preg_match( '#/wp-json(/|\?|$)|rest_route=|/\.well-known/|wc-api|oauth#i', $uri ) ) { return; }
+	if ( ! lioness_is_ai_bot( $agent ) || is_robots() || ( is_404() && ! lioness_is_course_path() ) || is_user_logged_in() ) { return; }
+	if ( ! defined( 'DONOTCACHEPAGE' ) ) { define( 'DONOTCACHEPAGE', true ); } // a refusal is never kept for a visitor
+	status_header( 403 );
+	nocache_headers();
+	header( 'Content-Type: text/plain; charset=UTF-8' );
+	echo 'Forbidden';
+	exit;
+}, -100 );
+
+// For the ones that do not say who they are: no AI training on text or images, mining rights reserved. Search ignores both.
+add_action( 'send_headers', function () {
+	if ( headers_sent() ) { return; }
+	header( 'X-Robots-Tag: noai, noimageai', false );
+	header( 'tdm-reservation: 1' );
+} );
+
+/*
+ * robots.txt.
+ *
+ * DreamHost answers /robots.txt with its own default file, so WordPress's is
+ * never read. A real file in the site's folder is the way to have our own. It
+ * is written once per version, from an admin page, and only where there is no
+ * file, the host's default, or one we wrote: a robots.txt somebody made by
+ * hand is left alone. If the folder cannot be written, nothing happens.
+ */
+const LIONESS_ROBOTS_MARK = '# Written by Lioness Prime';
+
+function lioness_robots_text() {
+	return LIONESS_ROBOTS_MARK . "\n"
+		. 'User-agent: ' . str_replace( '|', "\nUser-agent: ", LIONESS_AI_BOTS . '|Google-Extended|Google-CloudVertexBot|Applebot-Extended' ) . "\n"
+		. "Disallow: /\n\n"
+		. "User-agent: *\n"
+		. "Disallow: /wp-admin/\nAllow: /wp-admin/admin-ajax.php\n"
+		. "\nSitemap: " . home_url( '/sitemap.xml' ) . "\n";
+}
+
+function lioness_robots_is_ours_to_write( $current ) {
+	return false === $current || '' === trim( $current )
+		|| 0 === strpos( $current, LIONESS_ROBOTS_MARK )
+		|| ( false !== strpos( $current, 'Disallow: /backup/' ) && false !== strpos( $current, 'Crawl-delay: 10' ) && strlen( $current ) < 250 );
+}
+
+add_action( 'admin_init', function () {
+	$text = lioness_robots_text();
+	if ( get_option( 'lioness_robots' ) === md5( $text ) ) { return; }
+	$file    = ABSPATH . 'robots.txt';
+	$current = file_exists( $file ) ? @file_get_contents( $file ) : false;
+	if ( ( file_exists( $file ) && false === $current ) || ! lioness_robots_is_ours_to_write( $current ) ) { return; }
+	if ( false !== @file_put_contents( $file, $text, LOCK_EX ) ) { update_option( 'lioness_robots', md5( $text ), false ); }
 } );
 
 /* -------------------------------------------------------------------------
