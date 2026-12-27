@@ -290,7 +290,7 @@ add_filter( 'login_errors', function () {
  * assistants opening a page for someone, and shared-link previews are not on
  * the list and must never be added.
  */
-const LIONESS_AI_BOTS = 'GPTBot|ClaudeBot|Claude-Web|anthropic-ai|Meta-ExternalAgent|FacebookBot|CCBot|Bytespider|Amazonbot|DeepSeekBot|cohere-ai|cohere-training-data-crawler|AI2Bot|Diffbot|FirecrawlAgent|img2dataset|ImagesiftBot|omgili|Omgilibot|Webzio-Extended|Timpibot|PetalBot|PanguBot|Kangaroo Bot|ICC-Crawler';
+const LIONESS_AI_BOTS = 'GPTBot|ClaudeBot|Claude-Web|anthropic-ai|Meta-ExternalAgent|FacebookBot|CCBot|Bytespider|Amazonbot|DeepSeekBot|cohere-ai|cohere-training-data-crawler|AI2Bot|Diffbot|FirecrawlAgent|img2dataset|ImagesiftBot|omgili|Omgilibot|Webzio-Extended|Timpibot|PanguBot|Kangaroo Bot|ICC-Crawler';
 
 function lioness_is_ai_bot( $agent ) {
 	return 1 === preg_match( '/' . LIONESS_AI_BOTS . '/i', (string) $agent );
