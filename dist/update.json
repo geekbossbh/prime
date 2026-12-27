@@ -1,7 +1,7 @@
 {
-  "version": "2.7.7",
+  "version": "2.7.8",
   "package": "https://raw.githubusercontent.com/geekbossbh/prime/refs/heads/claude/affectionate-bell-7uot8x/dist/lioness-prime.zip",
-  "sha256": "504282f97bd73d3d0e94bab09815a139c6496407803d0889a58c44c05389fc8b",
+  "sha256": "0218b2335997ebfb196783ab1061f7932f837bcdd6885ceb90be15689d550345",
   "url": "https://github.com/geekbossbh/prime",
   "requires_php": "7.4",
   "tested": "6.9"
